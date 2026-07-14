@@ -7,6 +7,7 @@ from streamlit_option_menu import option_menu
 import plotly.express as px
 import plotly.graph_objects as go
 import re
+import base64
 st.set_page_config(page_title="FundFlow : Startup Analytics Dashboard", page_icon="📊", layout="wide",initial_sidebar_state = "expanded")
 st.markdown("""
 <style>
@@ -50,9 +51,25 @@ def load_data():
         investor_df["Investor"]
         .astype(str)
         .str.replace(r"\(.*?\)", "", regex=True)
+        .str.replace(r"\.+$", "", regex=True)     
         .str.replace(r"\s+", " ", regex=True)
         .str.strip()
+        .str.title()
     )
+    official_case = {
+        "Idg Ventures": "IDG Ventures",
+        "Idg Ventures India": "IDG Ventures",
+        "Saif Partners": "SAIF Partners",
+        "Beenext": "BEENEXT",
+        "Goqii": "GOQII",
+        "Rb Investments": "RB Investments",
+        "Tv Mohandas Pai": "TV Mohandas Pai",
+        "3One4 Capital": "3One4 Capital",
+        "91Springboard": "91SpringBoard",
+        "Dsg Consumer Partners": "DSG Consumer Partners",
+        "Cdc Group Plc": "CDC Group Plc",
+    }
+    investor_df["Investor"] = investor_df["Investor"].replace(official_case)
     investor_df["Investor"] = investor_df["Investor"].str.replace(
         r"\s*&\s*others?$",
         "",
@@ -109,8 +126,68 @@ def load_data():
         "Unknown investor":"Unknown Investors",
         "Undisclosed Investor":"Undisclosed Investors",
         "Undisclosed investors":"Undisclosed Investors",
-    }
+        "Unknown": "Unknown Investors",
+        "Unknown Investor": "Unknown Investors",
+        "Unknown investor": "Unknown Investors",
+        "Unknown Investors": "Unknown Investors",
+        "Undisclosed": "Unknown Investors",
+        "Undisclosed Investor": "Unknown Investors",
+        "Undisclosed investors": "Unknown Investors",
+        "Undisclosed Investors": "Unknown Investors",
+        "Undisclosed HNIs": "Unknown Investors",
+        "Undisclosed HNIs and Angels": "Unknown Investors",
+        "Other Investors": "Unknown Investors",
+        "Other Investor": "Unknown Investors",
+        "Others": "Unknown Investors",
+        "Other": "Unknown Investors",
+        "Other HNIs": "Unknown Investors",
+        "Other HNI": "Unknown Investors",
+        "14 others": "Unknown Investors",
+        "Group of HNIs": "Unknown Investors",
+        "Unknown":"Unknown Investors",
+        "Undisclosed":"Unknown Investors",
+        "Undisclosed Investor":"Unknown Investors",
+        "Undisclosed Investors":"Unknown Investors",
+        "Other":"Unknown Investors",
+        "Others":"Unknown Investors",
+        "Other Investors":"Unknown Investors",
+        "Other Hnis":"Unknown Investors",
+        "Undisclosed Hnis":"Unknown Investors",
+        "14 Others":"Unknown Investors",
+        "9 Other Angel investors": "Unknown Investors",
+        "Existing Investors": "Unknown Investors",
+        "Existing Investor": "Unknown Investors",
+        "Confidential Investors": "Unknown Investors",
+        "Confidential Investor": "Unknown Investors",
+        "Various Investors": "Unknown Investors",
+        "CDC Group plc": "CDC Group Plc",
+        "Various Investor": "Unknown Investors",
+        "Multiple Investors": "Unknown Investors",
+        "Several Investors": "Unknown Investors",
+        "2 undisclosed investors": "Unknown Investors",
+        "3 undisclosed investors": "Unknown Investors",
+        "3 undisclosed HNIs": "Unknown Investors",
+        "5 Angel Investors": "Unknown Investors",
+        "5 HNIs": "Unknown Investors",
+        "6 Investors": "Unknown Investors",
+        "8 Investors": "Unknown Investors",
+        "10 Investors": "Unknown Investors",
+        "12 Investors": "Unknown Investors",
+        "14 Other Investors": "Unknown Investors",
+        "14 investors": "Unknown Investors",
+        "HNIs": "Unknown Investors",
+        "HNI": "Unknown Investors"
+        }
     investor_df["Investor"] = investor_df["Investor"].replace(mapping)
+    investor_df["Investor"] = investor_df["Investor"].replace(
+    {
+        r"^\d+\s+Undisclosed.*":"Unknown Investors",
+        r"^\d+\s+Other.*":"Unknown Investors",
+        r"^\d+\s+Investors.*":"Unknown Investors",
+        r".*Undisclosed.*":"Unknown Investors"
+    },
+    regex=True
+    )
     remove = [
         "",
         "Unknown",
@@ -151,7 +228,6 @@ def load_data():
     "ZO Rooms": "ZO Rooms",
     "Curefit": "CureFit",
     "Urban Clap": "UrbanClap"
-
     }
     df["Startup_Name"] = df["Startup_Name"].replace(startup_mapping)
     investor_df["Startup_Name"] = investor_df["Startup_Name"].replace(startup_mapping)
@@ -192,7 +268,23 @@ def load_data():
     investor_df = investor_df[
         ~investor_df["Industry_Category"].isin(invalid_industries)
     ]
-    # investor_df["Startup_Name"] = investor_df["Startup_Name"].replace(startup_mapping)
+    df["City_location"] = (
+        df["City_location"]
+        .astype(str)
+        .str.strip()
+        .str.title()
+    )
+    invalid_cities = [
+        "Unknown",
+        "Others",
+        "Other",
+        "N/A",
+        "Na",
+        "-",
+        "",
+        "Nan"
+    ]
+    df = df[~df["City_location"].isin(invalid_cities)]
     return df, investor_df
 df, investor_df = load_data()
 TOTAL_FUNDING = round(df["Amount_Usd"].sum() / 1_000_000, 1)
@@ -225,11 +317,26 @@ section[data-testid="stSidebar"]{
 section[data-testid="stSidebar"] *{
     color:white;
 }
-.sidebar-title{
-    text-align:center;
-    color:white;
+.sidebar-header2{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:8px;
     margin-top:10px;
-    margin-bottom:25px;
+}
+.logo-inline{
+    font-size:24px;
+}
+.brand-inline{
+    font-size:30px;
+    font-weight:800;
+    color:white;
+}
+.brand-subtitle2{
+    text-align:center;
+    font-size:12px;
+    color:#CBD5E1;
+    margin-bottom:15px;
 }
 .sidebar-title span{
     font-size:32px;
@@ -241,7 +348,8 @@ section[data-testid="stSidebar"] *{
     margin-top:6px;
 }
 .sidebar-small{
-    font-size:11px;
+    font-size:15px;
+    text-align:center;
     color:#D1D5DB;
     margin-top:-8px;
 }
@@ -330,30 +438,41 @@ color:gray;
     line-height:1.7;
 }
 .module{
-    background:white;
+    background:linear-gradient(145deg,#FFFFFF,#F4F8FF);
     border-radius:22px;
-    padding:22px;
+    padding:28px 16px 20px 16px;
     text-align:center;
-    height:300px;          /* Fixed height */
+    height:270px;
     display:flex;
     flex-direction:column;
     justify-content:center;
     align-items:center;
-    transition:.3s;
-    box-shadow:0 8px 18px rgba(0,0,0,.15);
+    border:1px solid rgba(37,99,235,.08);
+    box-shadow:0 10px 25px rgba(0,0,0,.12);
+    transition:all .35s ease;
+}
+.module:hover{
+    transform:translateY(-8px);
+    box-shadow:0 18px 35px rgba(37,99,235,.25);
 }
 .module h1{
-    font-size:45px;
-    margin-bottom:10px;
+    font-size:42px;
+    margin:0 0 12px 0;
+    line-height:1;
 }
 .module h3{
-    margin:8px 0;
+    margin:0;
+    font-size:24px;
+    font-weight:700;
     color:#2563EB;
+    line-height:1.25;
 }
 .module p{
-    color:#555;
+    margin-top:10px;
+    color:#5B6475;
     font-size:17px;
-    line-height:1.5;
+    line-height:1.7;
+    font-weight:500;
 }
 .badge{
     display:inline-flex;
@@ -448,17 +567,16 @@ font-size:16px;
 }
 </style>
 """,unsafe_allow_html=True)
-# =====================================================
-# SIDEBAR
 with st.sidebar:
     st.markdown("""
-<div class="sidebar-title">
-📊 <span>FundFlow</span>
-<div class="sidebar-small">
-Startup Analytics Dashboard
-</div>
-</div>
-""",unsafe_allow_html=True)
+    <div class="sidebar-header2">
+    <span class="logo-inline">📊</span>
+    <span class="brand-inline">FundFlow</span>
+    </div>
+    <div class="brand-subtitle2">
+    Startup Analytics Dashboard
+    </div>
+    """, unsafe_allow_html=True)
     page = option_menu(
         menu_title="NAVIGATION",
         options=[
@@ -487,19 +605,16 @@ Startup Analytics Dashboard
             "padding":"8px",
             "background-color":"#071A43"
         },
-
         "icon":{
             "color":"white",
             "font-size":"18px"
         },
-
         "menu-title":{
             "font-size":"15px",
             "font-weight":"700",
             "color":"#DCE7FF",
             "padding":"6px 0px"
         },
-
         "nav-link":{
             "font-size":"17px",
             "text-align":"left",
@@ -509,7 +624,6 @@ Startup Analytics Dashboard
             "--hover-color":"#12336E",
             "color":"white"
         },
-
         "nav-link-selected":{
             "background-color":"#2563EB",
             "font-weight":"700",
@@ -535,7 +649,6 @@ Startup Analytics Dashboard
         "💰 Investment Type",
         ["All"] + sorted(df["Investment_Type"].dropna().unique().tolist())
     )
-# APPLY FILTERS
     filtered_df = df.copy()
     if year != "All":
         filtered_df = filtered_df[
@@ -633,44 +746,44 @@ def home():
     j1, j2, j3, j4, j5 = st.columns(5)
     with j1:
         st.markdown("""
-    <div class="module">
-    <h1>📂</h1>
-    <h3>Raw Data</h3>
-    <p>Startup Funding Dataset</p>
-    </div>
-    """, unsafe_allow_html=True)
+        <div class="module">
+            <h1>📂</h1>
+            <h3>Raw Data</h3>
+            <p>Startup Funding Dataset</p>
+        </div>
+        """, unsafe_allow_html=True)
     with j2:
         st.markdown("""
-    <div class="module">
-    <h1>🧹</h1>
-    <h3>Preprocessing</h3>
-    <p>Cleaning & Feature Engineering</p>
-    </div>
-    """, unsafe_allow_html=True)
+        <div class="module">
+            <h1>🧹</h1>
+            <h3>Cleaning</h3>
+            <p>Cleaning & Standardization</p>
+        </div>
+        """, unsafe_allow_html=True)
     with j3:
         st.markdown("""
-    <div class="module">
-    <h1>📊</h1>
-    <h3>EDA</h3>
-    <p>Pattern Discovery</p>
-    </div>
-    """, unsafe_allow_html=True)
+        <div class="module">
+            <h1>📊</h1>
+            <h3>EDA</h3>
+            <p>Pattern Discovery</p>
+        </div>
+        """, unsafe_allow_html=True)
     with j4:
         st.markdown("""
-    <div class="module">
-    <h1>📈</h1>
-    <h3>Visualization</h3>
-    <p>Interactive Dashboard</p>
-    </div>
-    """, unsafe_allow_html=True)
+        <div class="module">
+            <h1>📈</h1>
+            <h3>Visualization</h3>
+            <p>Interactive Dashboard</p>
+        </div>
+        """, unsafe_allow_html=True)
     with j5:
         st.markdown("""
-    <div class="module">
-    <h1>💡</h1>
-    <h3>Insights</h3>
-    <p>Business Decisions</p>
-    </div>
-    """, unsafe_allow_html=True)
+        <div class="module">
+            <h1>💡</h1>
+            <h3>Insights</h3>
+            <p>Business Intelligence</p>
+        </div>
+        """, unsafe_allow_html=True)
     st.write("")
     st.write("")
     st.subheader("🛠 Technology Stack")
@@ -679,7 +792,6 @@ def home():
     ("🐍","Python","Programming"),
     ("🐼","Pandas","Data Processing"),
     ("📊","Matplotlib","Visualization"),
-    # ("🎨","Seaborn","Statistical Charts"),
     ("📈", "Plotly", "Interactive Charts"),
     ("🚀","Streamlit","Dashboard UI")
     ]
@@ -695,7 +807,6 @@ def home():
     st.write("")
     st.write("")
     st.subheader("🌟 Dashboard Highlights")
-
     h1, h2, h3 = st.columns(3)
     with h1:
         st.markdown("""
@@ -739,50 +850,302 @@ def home():
 if page == "Home":
     home()
 def data_explorer():
-    st.title("📁 Data Explorer")
-    st.markdown("""
-    Explore, inspect and understand the startup funding dataset before diving into
-    the analytics. You can preview the data, search records, download the dataset,
-    and examine its statistical summary.
-    """)
-    st.divider()
-    st.subheader("📂 Dataset")
-    dataset_option = st.radio(
-    "Choose Dataset",
-    ["Use Default Dataset", "Upload Your Own Dataset"],
-    horizontal=True
-    )
-    if dataset_option == "Upload Your Own Dataset":
-        uploaded_file = st.file_uploader(
-            "Upload CSV",
-            type=["csv"]
-        )
-        if uploaded_file is not None:
-            explorer_df = pd.read_csv(uploaded_file)
-            st.success("✅ Dataset Uploaded Successfully")
+    explorer_df = filtered_df.copy()
+    total_rows = len(explorer_df)
+    total_columns = len(explorer_df.columns)
+    missing_values = explorer_df.isna().sum().sum()
+    if "Date" in explorer_df.columns:
+        years = pd.to_datetime(
+            explorer_df["Date"],
+            errors="coerce"
+        ).dt.year.dropna()
+        if len(years):
+            year_range = f"{int(years.min())} - {int(years.max())}"
         else:
-            st.info("Upload a CSV file to continue.")
-            st.stop()
+            year_range = "-"
     else:
-        explorer_df = filtered_df.copy()
-    # DATASET PREVIEW
-    left, right = st.columns([3,1])
+        year_range = "-"
+    st.markdown("""
+        <style>
+        .block-container{
+            padding-top:2rem;
+            max-width:1450px;
+        }
+        .hero-card{
+        background:linear-gradient(
+        135deg,
+        #162552 0%,
+        #2440A5 55%,
+        #3E6AF8 100%
+        );
+        border-radius:30px;
+        padding:40px;
+        box-shadow:
+        0 0 35px rgba(62,106,248,.18),
+        0 25px 55px rgba(0,0,0,.42);
+        border:1px solid rgba(255,255,255,.08);
+        }
+        .hero-title{
+        font-size:58px;
+        font-weight:800;
+        color:white;
+        margin-bottom:14px;
+        }
+        .hero-desc{
+        font-size:18px;
+        line-height:1.9;
+        color:#DCE7FF;
+        background:linear-gradient(135deg,#16244A 0%,#2440A5 60%,#3F6BFF 100%);
+        border-radius:28px;
+        padding:35px;
+        border:1px solid rgba(255,255,255,.08);
+        box-shadow:0 0 25px rgba(63,107,255,.18),
+            0 18px 45px rgba(0,0,0,.40);
+        margin-bottom:20px;
+        }
+        .hero-chip{
+        display:inline-block;
+        padding:9px 18px;
+        margin-right:10px;
+        margin-bottom:10px;
+        background:rgba(255,255,255,.12);
+        border-radius:40px;
+        color:white;
+        font-size:14px;
+        font-weight:500;
+        }
+        .stButton>button{
+        background:#4B7BFF;
+        color:white;
+        font-weight:700;
+        border:none;
+        padding:.7rem 1.7rem;
+        border-radius:14px;
+        transition:.35s;
+        }
+        .stButton>button:hover{
+        background:#6CFF;
+        transform:translateY(-2px);
+        box-shadow:0 0 20px rgba(75,123,255,.45);
+        }
+        .hero-image{
+        border-radius:22px;
+        box-shadow:
+        0 0 25px rgba(62,106,248,.22);
+        }
+        [data-testid="stImage"]{
+            padding-top:100px;
+            padding-bottom:35px;
+        }
+        </style>
+        """,unsafe_allow_html=True)
+    import os
+    HERO_IMAGE = "startup.png"
+    hero = st.container()
+    left, right = hero.columns([2.4,1.5], gap="large")
     with left:
-        st.subheader("📋 Dataset Preview")
+        st.markdown("""
+        <div class="hero-title">
+        📁 Data Explorer
+        </div>
+        """, unsafe_allow_html=True)
+        st.markdown("""
+        <div class="hero-desc">
+        Explore the complete startup funding ecosystem through an
+        interactive analytics interface.
+        Search startups, investors, industries, cities and funding
+        rounds before moving into advanced visual analytics.
+        </div>
+        """, unsafe_allow_html=True)
+        st.markdown("""
+        <span class="hero-chip">✔ Cleaned Dataset</span>
+        <span class="hero-chip">📊 Analytics Ready</span>
+        <span class="hero-chip">🚀 Interactive Search</span>
+        """, unsafe_allow_html=True)
+        st.write("")
+        st.button(
+            "🚀 Explore Dataset",
+            use_container_width=False
+        )
+        st.markdown("</div>", unsafe_allow_html=True)
     with right:
+        img_container = st.container(border=False)
+        with img_container:
+            c1, c2, c3 = st.columns([0.08, 0.84, 0.08])
+            with c2:
+                st.image(
+                    HERO_IMAGE,
+                    width=450
+                )
+    st.markdown("""
+    <style>
+    .kpi-card{
+    background:linear-gradient(145deg,#172448,#2440A5);
+    padding:24px;
+    border-radius:22px;
+    box-shadow:
+    0 0 18px rgba(52,99,242,.12);
+    border:1px solid rgba(255,255,255,.05);
+    transition:.35s;
+    text-align:center;
+    }
+    .kpi-card:hover{
+    transform:translateY(-6px);
+    box-shadow:
+    0 0 30px rgba(52,99,242,.35);
+    }
+    .kpi-icon{
+    font-size:34px;
+    margin-bottom:12px;
+    }
+    .kpi-number{
+    font-size:34px;
+    font-weight:700;
+    color:white;
+    }
+    .kpi-label{
+    font-size:15px;
+    color:#DCE7FF;
+    margin-top:8px;
+    }
+    .section-title{
+    font-size:32px;
+    font-weight:700;
+    color:white;
+    margin-top:15px;
+    margin-bottom:5px;
+    }
+    .section-sub{
+    font-size:16px;
+    color:#BFD0FF;
+    margin-bottom:25px;
+    }
+    .control-card{
+    background:#162552;
+    padding:28px;
+    border-radius:24px;
+    border:1px solid rgba(255,255,255,.05);
+    box-shadow:
+    0 0 18px rgba(63,106,248,.12);
+    margin-bottom:30px;
+    }
+    .stTextInput>div>div>input{
+    background:#162552;
+    border:2px solid #2E5FFF;
+    border-radius:15px;
+    padding:14px;
+    color:white;
+    font-size:16px;
+    }
+    .stTextInput>div>div>input:focus{
+    border:2px solid #5C86FF;
+    box-shadow:0 0 18px rgba(62,106,248,.35);
+    }
+    .stSlider{
+    padding-top:10px;
+    padding-bottom:10px;
+    }
+    [data-testid="stDataFrame"]{
+    border-radius:20px;
+    border:2px solid rgba(62,106,248,.18);
+    overflow:hidden;
+    box-shadow:
+    0 0 18px rgba(62,106,248,.12);
+    }
+    [data-testid="stAlert"]{
+    border-radius:18px;
+    }
+    .search-title{
+    font-size:28px;
+    font-weight:700;
+    color:white;
+    margin-top:20px;
+    margin-bottom:6px;
+    }
+    .search-sub{
+    color:#BFD0FF;
+    font-size:15px;
+    margin-bottom:20px;
+    }
+    </style>
+    """,unsafe_allow_html=True)
+    c1,c2,c3,c4 = st.columns(4)
+    with c1:
+        st.markdown(f"""
+        <div class="kpi-card">
+        <div class="kpi-icon">📄</div>
+        <div class="kpi-number">{total_rows:,}</div>
+        <div class="kpi-label">
+        Total Records
+        </div>
+        </div>
+        """,unsafe_allow_html=True)
+    with c2:
+        st.markdown(f"""
+        <div class="kpi-card">
+        <div class="kpi-icon">🗂️</div>
+        <div class="kpi-number">{total_columns}</div>
+        <div class="kpi-label">
+        Columns
+        </div>
+        </div>
+        """,unsafe_allow_html=True)
+    with c3:
+        st.markdown(f"""
+        <div class="kpi-card">
+        <div class="kpi-icon">📅</div>
+        <div class="kpi-number">{year_range}</div>
+        <div class="kpi-label">
+        Years Covered
+        </div>
+        </div>
+        """,unsafe_allow_html=True)
+    with c4:
+        st.markdown(f"""
+        <div class="kpi-card">
+        <div class="kpi-icon">⚠️</div>
+        <div class="kpi-number">{missing_values}</div>
+        <div class="kpi-label">
+        Missing Values
+        </div>
+        </div>
+        """,unsafe_allow_html=True)
+    st.write("")
+    st.markdown("""
+    <div class="section-title">
+    📂 Dataset Controls
+    </div>
+    <div class="section-sub">
+    Browse, search and inspect the cleaned startup funding dataset.
+    </div>
+    """,unsafe_allow_html=True)
+    control_left, control_right = st.columns([3,1], gap="large")
+    with control_left:
+        st.info(
+            "📊 Currently using the cleaned FundFlow dataset "
+            "containing startup funding information from multiple industries."
+        )
+    with control_right:
         csv = explorer_df.to_csv(index=False).encode("utf-8")
         st.download_button(
-            "⬇ Download CSV",
+            "⬇ Download Dataset",
             csv,
             file_name="FundFlow_Dataset.csv",
             mime="text/csv",
-            width="stretch"
+            use_container_width=True
         )
-    st.write("")
-    # SEARCH
+    st.divider()
+    st.markdown("""
+    <div class="search-title">
+    🔍 Smart Search
+    </div>
+    <div class="search-sub">
+    Quickly search startups, investors, cities or industries.
+    </div>
+    """, unsafe_allow_html=True)
     search = st.text_input(
-        "🔍 Search Dataset",
-        placeholder="Search Startup, Investor, City, Industry..."
+        "",
+        placeholder="Search Startup • Investor • Industry • City"
     )
     preview_df = explorer_df.copy()
     if search:
@@ -797,33 +1160,39 @@ def data_explorer():
             )
             .any(axis=1)
         ]
-    # ROW SLIDER
     rows = st.slider(
         "Rows to Display",
         min_value=5,
         max_value=100,
-        value=10,
+        value=15,
         step=5
     )
+    c1,c2,c3 = st.columns(3)
+    with c1:
+        st.success(f"📄 {len(preview_df):,} Records")
+    with c2:
+        if search:
+            st.info(f"🔍 Search : {search}")
+        else:
+            st.info("🔍 No Search Applied")
+    with c3:
+        st.warning(f"👁 Showing {rows} Rows")
+    st.markdown("""
+    <div class="search-title">
+    📋 Dataset Preview
+    </div>
+    <div class="search-sub">
+    Preview the cleaned startup funding dataset.
+    </div>
+    """, unsafe_allow_html=True)
     st.dataframe(
         preview_df.head(rows),
-        width='stretch',
-        height=450
+        use_container_width=True,
+        height=500
     )
-    st.caption(f"Showing {min(rows, len(preview_df))} of {len(preview_df):,} records.")
-    st.divider()
-# STATISTICAL SUMMARY
-    st.divider()
-    st.subheader("📈 Statistical Summary")
-    with st.expander("View Numerical Statistics", expanded=False):
-        numeric_df = explorer_df.select_dtypes(include="number")
-        if not numeric_df.empty:
-            st.dataframe(
-                numeric_df.describe().T.style.format("{:,.2f}"),
-                width="stretch"
-            )
-        else:
-            st.info("No numerical columns found in the dataset.")
+    st.caption(
+        f"Showing {min(rows,len(preview_df))} of {len(preview_df):,} records."
+    )
 if page == "Data Explorer":
     data_explorer()
 def funding_analysis():
@@ -930,7 +1299,7 @@ def funding_analysis():
     st.subheader("🥧 Funding Share by Investment Type")
     chart_type = st.radio(
         "Choose Visualization",
-        ["🍩 Donut Chart", "📊 Horizontal Bar"],
+        ["🍩 Donut Chart", "🔻Funnel Chart"],
         horizontal=True,
         key="investment_type_chart"
     )
@@ -968,30 +1337,43 @@ def funding_analysis():
         [top10, others],
         ignore_index=True
     )
+    distribution_df = (
+        df[
+            (df["Amount_Usd"] > 0)
+            & (df["Amount_Usd"].notna())
+        ][["Amount_Usd"]]
+        .copy()
+    )
+    distribution_df["Funding_Million"] = (
+        distribution_df["Amount_Usd"] / 1_000_000
+    )
     if chart_type == "🍩 Donut Chart":
         fig = px.pie(
             investment_df,
             names="Investment_Type",
             values="Funding_Million",
-            hole=0.55,
-            template="plotly_white",
-            color_discrete_sequence=px.colors.qualitative.Set2
+            hole=0.45,
+            template="plotly_dark",
+            color_discrete_sequence=px.colors.qualitative.Bold
         )
         fig.update_traces(
+            pull=[0.06]*len(investment_df),
+            marker=dict(
+                line=dict(
+                    color="rgba(255,255,255,0.18)",
+                    width=3
+                )
+            ),
             textinfo="none",
             hovertemplate=
             "<b>%{label}</b><br>"
             "Funding : %{value:.1f} Million USD<br>"
-            "Share : %{percent}"
-            "<extra></extra>"
+            "Share : %{percent}<extra></extra>"
         )
         fig.update_layout(
-            title={
-                "text":"Funding Share by Investment Type",
-                "x":0.02,
-                "font":dict(size=22)
-            },
-            height=600,
+            height=650,
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
             margin=dict(
                 l=20,
                 r=20,
@@ -1004,134 +1386,39 @@ def funding_analysis():
                 x=0.02,
                 font=dict(size=12)
             ),
-            uniformtext_minsize=12,
-            uniformtext_mode="hide"
+            annotations=[
+                dict(
+                    text="<b>Funding</b>",
+                    showarrow=False,
+                    font=dict(
+                        size=22,
+                        color="white"
+                    )
+                )
+            ]
         )
     else:
-        fig = px.bar(
-            investment_df.sort_values(
-                "Funding_Million",
-                ascending=True
-            ),
-            x="Funding_Million",
-            y="Investment_Type",
-            orientation="h",
-            text="Funding_Million",
-            color="Funding_Million",
-            color_continuous_scale="Blues",
-            template="plotly_white"
-        )
-        fig.update_traces(
-            texttemplate="%{text:.1f} M",
-            textposition="outside",
-            hovertemplate=
-            "<b>%{y}</b><br>"
-            "Funding : %{x:.1f} Million USD"
-            "<extra></extra>"
+        top = investment_df.nlargest(6, "Funding_Million")
+        others = pd.DataFrame({
+            "Investment_Type": ["Others"],
+            "Funding_Million": [
+                investment_df["Funding_Million"].sum() -
+                top["Funding_Million"].sum()
+            ]
+        })
+        plot_df = pd.concat([top, others], ignore_index=True)
+        fig = px.funnel_area(
+            plot_df,
+            names="Investment_Type",
+            values="Funding_Million",
+            color="Investment_Type",
+            template="plotly_dark",
+            color_discrete_sequence=px.colors.qualitative.Bold
         )
         fig.update_layout(
-            title={
-                "text":"Funding by Investment Type",
-                "x":0.02,
-                "font":dict(size=22)
-            },
-            xaxis_title="Funding (Million USD)",
-            yaxis_title="",
-            height=600,
-            margin=dict(
-                l=20,
-                r=40,
-                t=70,
-                b=20
-            ),
-            # plot_bgcolor="white",
-            # paper_bgcolor="white",
-            font=dict(size=13),
-            coloraxis_showscale=False
+            height=650,
+            legend=dict(orientation="h", y=-0.15)
         )
-        fig.update_xaxes(
-            ticksuffix=" M",
-            tickformat=".1f"
-        )
-    st.plotly_chart(
-        fig,
-        use_container_width=True,
-        config={
-            "displaylogo": False,
-            "scrollZoom": True,
-            "toImageButtonOptions": {
-                "format": "png"
-            }
-        }
-    )
-    st.divider()
-    st.subheader("📊 Funding Amount Distribution")
-    distribution = st.radio(
-        "Choose Visualization",
-        ["📊 Histogram (Log Scale)", "📦 Box Plot"],
-        horizontal=True,
-        key="distribution_chart"
-    )
-    distribution_df = df.copy()
-    distribution_df = distribution_df[
-        distribution_df["Amount_Usd"].notna()
-    ]
-    distribution_df["Funding_Million"] = (
-        distribution_df["Amount_Usd"] / 1_000_000
-    )
-    if distribution == "📊 Histogram (Log Scale)":
-        fig = px.histogram(
-            distribution_df,
-            x="Funding_Million",
-            nbins=40,
-            marginal="box",
-            template="plotly_white",
-            color_discrete_sequence=["#4F46E5"]
-        )
-        fig.update_xaxes(
-            type="log",
-            title="Funding Amount (Million USD - Log Scale)"
-        )
-        fig.update_traces(
-            hovertemplate=
-            "<b>Funding:</b> %{x:,.2f} Million USD<br>"
-            "<b>Count:</b> %{y}"
-            "<extra></extra>"
-        )
-    else:
-        fig = px.box(
-            distribution_df,
-            y="Funding_Million",
-            points="outliers",
-            template="plotly_white",
-            color_discrete_sequence=["#4F46E5"]
-        )
-        fig.update_yaxes(
-            type="log",
-            title="Funding Amount (Million USD - Log Scale)"
-        )
-        fig.update_traces(
-            hovertemplate=
-            "<b>Funding:</b> %{y:,.2f} Million USD"
-            "<extra></extra>"
-        )
-    fig.update_layout(
-        title={
-            "text":"Distribution of Startup Funding",
-            "x":0.02,
-            "font":dict(size=22)
-        },
-        height=560,
-        font=dict(size=14),
-        # plot_bgcolor="white",
-        # paper_bgcolor="white",
-        margin=dict(
-            l=20,
-            r=20,
-            t=70,
-            b=20
-        )
-    )
     st.plotly_chart(
         fig,
         width="stretch",
@@ -1720,18 +2007,6 @@ def city_analysis():
         .astype(str)
         .str.strip()
     )
-    invalid = [
-        "",
-        "unknown",
-        "undisclosed",
-        "not available",
-        "nan"
-    ]
-    city_df = city_df[
-        ~city_df["City_location"]
-        .str.lower()
-        .isin(invalid)
-    ]
     city_mapping = {
         "Delhi": "New Delhi",
         "Banglore": "Bangalore",
@@ -1751,8 +2026,38 @@ def city_analysis():
         "Menlo Park": "Palo Alto",
         "Burnsville": "USA",
         "Tulangan": "Mumbai",
-        "Missourie": "Missouri"
+        "Missourie": "Missouri",
+        "Bangalore / Singapore": "Bangalore",
+        "Bangalore, India": "Bangalore",
+        "Delhi Ncr": "Delhi NCR",
+        "Delhi / Ncr": "Delhi NCR",
+        "Ncr": "Delhi NCR",
+        "New Delhi": "Delhi NCR",
+        "India": "India (Unspecified)",
+        # "India/Singapore": "Multiple Locations",
+        # "India / Singapore": "Multiple Locations",
+        # "Singapore": "International",
+        # "USA": "International",
+        # "UK": "International",
+        # "Dubai": "International",
+        # "California": "International"
+        
     }
+    invalid = [
+        "",
+        # "Multiple Locations",
+        # "International",
+        "India (Unspecified)",
+        "unknown",
+        "undisclosed",
+        "not available",
+        "nan"
+    ]
+    city_df = city_df[
+        ~city_df["City_location"]
+        .str.lower()
+        .isin(invalid)
+    ]
     city_df["City_location"] = city_df["City_location"].replace(city_mapping)
     total_cities = city_df["City_location"].nunique()
     total_deals = len(city_df)
@@ -1806,7 +2111,7 @@ def city_analysis():
             "Amount_Usd",
             ascending=False
         )
-        .head(15)
+        .head(10)
     )
     city_summary["Funding_Million"] = (
         city_summary["Amount_Usd"]
@@ -1854,7 +2159,7 @@ def city_analysis():
             coloraxis_showscale=False
         )
     fig.update_layout(
-        title="Top 15 Cities by Startup Funding",
+        title="Top 10 Cities by Startup Funding",
         title_x=0.02,
         height=600,
         margin=dict(
@@ -1870,6 +2175,284 @@ def city_analysis():
         config={
             "displaylogo":False
         }
+    )
+    # ==========================================
+    # CITY FUNDING LIFECYCLE
+    # # ==========================================
+    # st.divider()
+    # st.subheader("📈 City Funding Lifecycle")
+    city_trend = (
+        df.groupby(["Year", "City_location"])["Amount_Usd"]
+        .sum()
+        .reset_index()
+    )
+    city_trend["Funding_M"] = city_trend["Amount_Usd"] / 1_000_000
+    top_cities = (
+        df.groupby("City_location")["Amount_Usd"]
+        .sum()
+        .nlargest(5)
+        .index
+    )
+    city_trend = city_trend[
+        city_trend["City_location"].isin(top_cities)
+    ]
+    colors = [
+        "#4F8CFF",   # Blue
+        "#00E5FF",   # Cyan
+        "#7C4DFF",   # Purple
+        "#00E676",   # Green
+        "#FFB300"    # Amber
+    ]
+    fig = go.Figure()
+    for i, city in enumerate(top_cities):
+        temp = city_trend[
+            city_trend["City_location"] == city
+        ]
+        fig.add_trace(
+            go.Scatter(
+                x=temp["Year"],
+                y=temp["Funding_M"],
+                mode="lines+markers+text",
+                name=city,
+                line=dict(
+                    color=colors[i],
+                    width=5,
+                    shape="spline",
+                    smoothing=1.25
+                ),
+                marker=dict(
+                    size=11,
+                    color=colors[i],
+                    symbol="circle",
+                    line=dict(color="white", width=2)
+                ),
+                hovertemplate=
+                "<b>%{fullData.name}</b><br>"
+                "Year : %{x}<br>"
+                "Funding : %{y:,.0f} Million USD"
+                "<extra></extra>",
+                fill="tozeroy",
+                fillcolor=f"rgba({[(79,140,255),(0,229,255),(124,77,255),(0,230,118),(255,179,0)][i][0]},"
+                        f"{[(79,140,255),(0,229,255),(124,77,255),(0,230,118),(255,179,0)][i][1]},"
+                        f"{[(79,140,255),(0,229,255),(124,77,255),(0,230,118),(255,179,0)][i][2]},0.08)"
+            )
+        )
+    fig.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        height=600,
+        hovermode="x unified",
+        margin=dict(
+            l=30,
+            r=30,
+            t=70,
+            b=30
+        ),
+        xaxis=dict(
+            title="Year",
+            showgrid=False,
+            tickmode="linear"
+        ),
+        yaxis=dict(
+            title="Funding (Million USD)",
+            gridcolor="rgba(255,255,255,.08)"
+        ),
+        legend=dict(
+        orientation="h",
+        yanchor="bottom",
+        y=1.02,
+        xanchor="center",
+        x=0.5,
+        bgcolor="rgba(0,0,0,0)",
+        font=dict(size=12)
+    ),
+    showlegend=True,
+    )
+    fig.update_traces(
+    opacity=0.95
+    )
+    st.markdown("## 📈 City Funding Lifecycle")
+    st.caption(
+        "Track how startup funding has evolved across India's top funding cities over the years."
+    )
+    st.plotly_chart(
+        fig,
+        use_container_width=True,
+        config={"displayModeBar": False}
+    )
+    city_industry = (
+        df.groupby(["City_location", "Industry_Category"])["Amount_Usd"]
+        .sum()
+        .reset_index()
+    )
+    city_industry = city_industry[
+        ~city_industry["City_location"].isin([
+            "Unknown","Others","Other","","N/A","NA","-","nan"
+        ])
+    ]
+    top5 = (
+        city_industry.groupby("City_location")["Amount_Usd"]
+                    .sum()
+                    .nlargest(5)
+                    .index
+    )
+    city_industry = city_industry[
+        city_industry["City_location"].isin(top5)
+    ]
+    # Total funding per city
+    city_total = (
+        city_industry.groupby("City_location")["Amount_Usd"]
+                    .sum()
+    )
+    dominant = (
+        city_industry.sort_values("Amount_Usd", ascending=False)
+                    .groupby("City_location")
+                    .first()
+                    .reset_index()
+    )
+    dominant["Share"] = (
+        dominant.apply(
+            lambda x:
+            x["Amount_Usd"] /
+            city_total[x["City_location"]] * 100,
+            axis=1
+        )
+    )
+    dominant["Funding_M"] = dominant["Amount_Usd"] / 1_000_000
+    fig = px.bar_polar(
+        dominant,
+        r="Share",
+        theta="City_location",
+        color="Industry_Category",
+        color_discrete_sequence=px.colors.qualitative.Bold,
+        hover_data={
+            "Funding_M":":.0f",
+            "Share":":.1f",
+            "Industry_Category":True
+        }
+    )
+    fig.update_traces(
+        marker_line_color="white",
+        marker_line_width=2,
+        opacity=0.95,
+       hovertemplate=
+        "<b>%{theta}</b><br><br>"
+        "🏆 Dominant Industry: %{customdata[2]}<br>"
+        "💰 Funding: %{customdata[0]:,.0f} M USD<br>"
+        "📊 Industry Share: %{r:.1f}%<extra></extra>"
+    )
+    fig.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        height=560,
+        margin=dict(
+            l=20,
+            r=20,
+            t=20,
+            b=20
+        ),
+        showlegend=False,
+        polar=dict(
+            bgcolor="rgba(0,0,0,0)",
+            radialaxis=dict(
+                visible=True,
+                ticksuffix="%",
+                tickfont=dict(size=11),
+                gridcolor="rgba(255,255,255,.08)"
+            ),
+            angularaxis=dict(
+                tickfont=dict(size=13,color="white"),
+                gridcolor="rgba(255,255,255,.08)"
+            )
+        )
+    )
+    st.subheader("🏙️ City Industry Dominance")
+    st.caption("Dominant industry by funding share across the top startup cities.")
+    st.plotly_chart(
+            fig,
+            use_container_width=True,
+            config={"displayModeBar":False}
+    )
+    sun_df = investor_df.copy()
+    sun_df = sun_df[
+        ~sun_df["City_location"].isin([
+            "Unknown",
+            "Multiple Locations",
+            "International",
+            "India (Unspecified)",
+            "",
+            "-",
+            "N/A"
+        ])
+    ]
+    top_cities = (
+        sun_df.groupby("City_location")["Amount_Usd"]
+            .sum()
+            .nlargest(5)
+            .index
+    )
+    sun_df = sun_df[
+        sun_df["City_location"].isin(top_cities)
+    ]
+    # Top investors within each city
+    sun_df = (
+        sun_df.groupby(
+            ["City_location","Investor"],
+            as_index=False
+        )["Amount_Usd"]
+        .sum()
+    )
+    sun_df["Funding_M"] = sun_df["Amount_Usd"]/1_000_000
+    sun_df = (
+        sun_df.sort_values(
+            ["City_location","Funding_M"],
+            ascending=[True,False]
+        )
+        .groupby("City_location")
+        .head(8)
+    )
+    fig = px.sunburst(
+        sun_df,
+        path=[
+            "City_location",
+            "Investor"
+        ],
+        values="Funding_M",
+        color="Funding_M",
+        color_continuous_scale="Turbo",
+        maxdepth=2
+    )
+    fig.update_traces(
+        insidetextorientation="radial",
+        hovertemplate=
+        "<b>%{label}</b><br>" +
+        "Funding : %{value:.0f} Million USD" +
+        "<extra></extra>"
+    )
+    fig.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="rgba(0,0,0,0)",
+        margin=dict(
+            l=10,
+            r=10,
+            t=10,
+            b=10
+        ),
+        height=650,
+        coloraxis_colorbar=dict(
+            title="Funding (M USD)"
+        )
+    )
+    st.subheader("🌇 Investor Dominance Across Cities")
+    st.caption(
+        "Explore which investors contribute the highest funding within India's leading startup cities."
+    )
+    st.plotly_chart(
+        fig,
+        use_container_width=True,
+        config={"displayModeBar":False}
     )
     st.divider()
     st.subheader("📈 Funding Trend by City")
@@ -1962,12 +2545,12 @@ def city_analysis():
     "California":(36.7783,-119.4179),
     "Chandigarh":(30.7333,76.7794),
     "Chennai":(13.0827,80.2707),
-    "Coimbatore":(11.0168,76.9558),
+    "Coimbatore":(11.0168,76.58),
     "Dallas":(32.7767,-96.7970),
     "Faridabad":(28.4089,77.3178),
     "Gaya":(24.7914,85.0002),
     "Goa":(15.2993,74.1240),
-    "Gurgaon":(28.4595,77.0266),
+    "Gurgaon":(28.45,77.0266),
     "Gwalior":(26.2183,78.1828),
     "Hubli":(15.3647,75.1240),
     "Hyderabad":(17.3850,78.4867),
@@ -1995,14 +2578,14 @@ def city_analysis():
     "Rourkela":(22.2604,84.8536),
     "San Francisco":(37.7749,-122.4194),
     "San Jose":(37.3382,-121.8863),
-    "Santa Monica":(34.0195,-118.4912),
+    "Santa Monica":(34.01,-118.4912),
     "Seattle":(47.6062,-122.3321),
-    "Siliguri":(26.7271,88.3953),
+    "Siliguri":(26.7271,88.33),
     "Singapore":(1.3521,103.8198),
     "Srinagar":(34.0837,74.7973),
     "Surat":(21.1702,72.8311),
     "Thiruvananthapuram":(8.5241,76.9366),
-    "USA":(39.8283,-98.5795),
+    "USA":(39.8283,-98.57),
     "Udaipur":(24.5854,73.7125),
     "Udupi":(13.3409,74.7421),
     "Vadodara":(22.3072,73.1812),
@@ -2091,7 +2674,6 @@ def city_analysis():
             "displaylogo":False
         }
     )
-    st.divider()
     st.subheader("💡 City Insights")
     city_funding = (
         city_df.groupby("City_location")["Amount_Usd"]
@@ -2120,7 +2702,23 @@ def city_analysis():
         .sort_values(ascending=False)
     )
     highest_avg_city = avg_city.index[0]
-    highest_avg = avg_city.iloc[0] / 1_000_000
+    city_investor = (
+        investor_df.groupby(["City_location","Investor"])["Amount_Usd"]
+        .sum()
+        .reset_index()
+    )
+    city_investor = city_investor[
+        city_investor["City_location"].isin(city_funding.index)
+    ]
+    dominant_investor = (
+        city_investor.sort_values("Amount_Usd", ascending=False)
+        .groupby("City_location")
+        .first()
+        .reset_index()
+    )
+    top_city_investor = dominant_investor[
+        dominant_investor["City_location"] == top_city
+    ].iloc[0]["Investor"]
     c1, c2 = st.columns(2)
     with c1:
         st.success(f"""
@@ -2143,21 +2741,11 @@ def city_analysis():
     """)
     with c4:
         st.success(f"""
-    ### 💎 Highest Average Deal
-    **{highest_avg_city}**
-    💵 **Average Deal Size:** **{highest_avg:,.1f} Million USD**
+    ### 🌟 Dominant Investor
+    **{top_city_investor}**
+    🏙️ **Leading Investor in {top_city}**
     """)
-    st.info(f"""
-    ### 📌 Executive Summary
-    • **{top_city}** attracted the highest overall startup funding.
-
-    • **{top_deal_city}** recorded the maximum investment activity.
-
-    • **{startup_city}** emerged as the largest startup ecosystem.
-
-    • **{highest_avg_city}** received the highest average funding per investment, indicating larger deal sizes.
-    """)
-    st.divider()
+st.divider()
 if page == "City Analysis":
     city_analysis()
 def investor_analysis():
@@ -2214,7 +2802,6 @@ def investor_analysis():
         )
     chart_df = investor_clean.copy()
     if rank_by == "Number of Deals":
-
         chart_df = (
             chart_df
             .groupby("Investor")
@@ -2259,13 +2846,11 @@ def investor_analysis():
             )
             .reset_index()
         )
-
         chart_df["Metric"] = (
             chart_df["Funding"]
             / chart_df["Deals"]
             / 1_000_000
         )
-
         chart_df = (
             chart_df
             .sort_values(
@@ -2338,49 +2923,32 @@ def investor_analysis():
         elif rank_by == "Total Funding":
             st.success(f"""
     ### 💰 Largest Capital Provider
-
     **{leader['Investor']}**
-
     Invested **{leader['Metric']:,.1f} Million USD**, leading all investors by funding.
     """)
-
         else:
-
             st.success(f"""
     ### 📈 Highest Average Deal
-
     **{leader['Investor']}**
-
     Average investment size of **{leader['Metric']:,.1f} Million USD** per deal.
     """)
-
     with c2:
-
         st.info(f"""
     ### 📊 Dashboard Insight
-
     • Displaying **Top {top_n} Investors**
-
     • Compare investors using:
-
     ✅ Number of Deals
-
     ✅ Total Funding
-
     ✅ Average Deal Size
-
     to identify different investment strategies.
     """)
-
     st.divider()
     st.subheader("🔍 Investor Explorer")
-
     selected_investor = st.selectbox(
         "Choose Investor",
         sorted(investor_df["Investor"].unique()),
         key="investor_profile"
     )
-
     profile = investor_df[
         investor_df["Investor"] == selected_investor
     ].copy()
@@ -2552,7 +3120,6 @@ def investor_analysis():
     st.divider()
     st.success(f"""
     ### 💡 Investor Summary
-
     **{selected_investor}** has participated in **{total_deals} investments**, investing **{total_funding:,.1f} Million USD** across **{industries} industries** and **{cities} cities**, with an average deal size of **{avg_deal:,.1f} Million USD**.
     """)
     st.divider()
@@ -2649,12 +3216,9 @@ def investor_analysis():
     )
     st.info(f"""
     ### 🌟 Insight
-
     This Sankey diagram shows how the **Top {top_inv} investors**
     distribute their investments across the **Top {top_ind} industries**.
-
     • Thicker links represent more investment deals.
-
     • It quickly reveals which industries dominate each investor's portfolio and highlights common investment trends across the startup ecosystem.
     """)
     st.divider()
@@ -2733,21 +3297,15 @@ def investor_analysis():
     with c1:
         st.success(f"""
     ### 🏆 Most Diversified
-
     **{leader['Investor']}**
-
     Invested across **{leader['Industries']} industries**.
-
     Portfolio includes **{leader['Deals']} startup investments**.
     """)
     with c2:
         st.info(f"""
     ### 📊 Insight
-
     Average diversification among displayed investors:
-
     **{avg_ind:.1f} industries**
-
     Higher diversification generally indicates broader market exposure and lower sector concentration.
     """)
     st.divider()
@@ -2823,12 +3381,9 @@ def investor_analysis():
         .value_counts()
         .idxmax()
     )
-
     st.success(f"""
     ### 💡 Insight
-
     Across the selected investors, **{dominant}** is the most preferred investment stage.
-
     Use **100% Stacked** to compare investor behaviour regardless of portfolio size, while **Stacked Bar** shows the absolute number of investments.
     """)
     st.divider()
@@ -2961,37 +3516,27 @@ def startup_analysis():
         if metric == "Funding Rounds":
             st.success(f"""
     ### 🏆 Most Active Startup
-
     **{leader['Startup_Name']}**
-
     Raised funding **{leader['Metric']:.0f} times**.
     """)
         elif metric == "Total Funding":
             st.success(f"""
     ### 💰 Highest Funded Startup
-
     **{leader['Startup_Name']}**
-
     Raised **{leader['Metric']:,.1f} Million USD**.
     """)
         else:
             st.success(f"""
     ### 📈 Highest Average Funding
-
     **{leader['Startup_Name']}**
-
     Average funding per round:
-
     **{leader['Metric']:,.1f} Million USD**
     """)
     with c2:
         st.info(f"""
     ### 📊 Insight
-
     • Compare startups using different ranking metrics.
-
     • Switch between **Funding**, **Funding Rounds**, and **Average Funding**.
-
     • Treemap helps identify dominance, while the bar chart provides exact comparisons.
     """)
     st.divider()
@@ -3091,18 +3636,14 @@ def startup_analysis():
     with c1:
         st.success("""
     ### 🌱 Funding Lifecycle
-
     Track how leading startups progressed from
     early-stage funding toward larger investment rounds.
     """)
     with c2:
         st.info("""
     ### 📊 Insight
-
     • Wider flows indicate more startup activity.
-
     • Easily identify which funding stages are most common.
-
     • Reveals how India's startup ecosystem evolves over time.
     """)
     st.divider()
@@ -3147,162 +3688,84 @@ def startup_analysis():
         .reset_index(name="Investors")
     )
     industry = (
-
         backing_df
-
         .groupby("Startup_Name")["Industry_Category"]
-
         .first()
-
         .reset_index()
-
     )
-
     chart_df = (
-
         funding
-
         .merge(rounds,on="Startup_Name")
-
         .merge(investors,on="Startup_Name")
-
         .merge(industry,on="Startup_Name")
-
     )
-
     chart_df = (
-
         chart_df
-
         .sort_values("Funding",ascending=False)
-
         .head(top_n)
-
     )
-
     # ----------------------------------------------------------
-
     fig = px.scatter(
-
         chart_df,
-
         x="Investors",
-
         y="Funding_M",
-
         size="Rounds",
-
         color="Industry_Category",
-
         hover_name="Startup_Name",
-
         hover_data={
-
             "Funding_M":":,.1f",
-
             "Rounds":True,
-
             "Investors":True,
-
             "Industry_Category":True
-
         },
-
         size_max=45,
-
         template="plotly_white"
-
     )
-
     fig.update_layout(
-
         title="Investor Confidence vs Funding",
-
         title_x=0.02,
-
         height=650,
-
         xaxis_title="Unique Investors",
-
         yaxis_title="Funding (Million USD)",
-
         margin=dict(
-
             l=20,
-
             r=20,
-
             t=60,
-
             b=20
-
         )
-
     )
-
     st.plotly_chart(
-
         fig,
-
         use_container_width=True,
-
         config={"displaylogo":False}
-
     )
-
-    # ----------------------------------------------------------
-    # KPI INSIGHTS
-    # ----------------------------------------------------------
-
     most_backed = chart_df.loc[
         chart_df["Investors"].idxmax()
     ]
-
     highest_funded = chart_df.loc[
         chart_df["Funding_M"].idxmax()
     ]
-
     c1, c2 = st.columns(2)
-
     with c1:
-
         st.success(f"""
     ### 🌟 Most Investor Backed
-
     **{most_backed['Startup_Name']}**
-
     👥 Investors : **{most_backed['Investors']}**
-
     💰 Funding : **{most_backed['Funding_M']:,.1f} Million USD**
     """)
-
     with c2:
-
         st.info(f"""
     ### 💰 Highest Funding
-
     **{highest_funded['Startup_Name']}**
-
     Raised
-
     **{highest_funded['Funding_M']:,.1f} Million USD**
-
     across
-
     **{highest_funded['Rounds']} funding rounds**
     """)
-
     st.divider()
-    # ==========================================================
-    # SECTION 4 : INDUSTRY FUNDING HEATMAP
-    # ==========================================================
-
     st.subheader("🏭 Industry Funding Heatmap")
-
     col1, col2 = st.columns(2)
-
     with col1:
-
         top_industries = st.slider(
             "Top Industries",
             min_value=5,
@@ -3311,9 +3774,7 @@ def startup_analysis():
             step=1,
             key="industry_heatmap_slider"
         )
-
     with col2:
-
         metric = st.radio(
             "Metric",
             [
@@ -3323,15 +3784,8 @@ def startup_analysis():
             horizontal=True,
             key="industry_heatmap_metric"
         )
-
-    # ---------------------------------------------------------
-    # Prepare Data
-    # ---------------------------------------------------------
-
     heatmap_df = df.copy()
-
     if metric == "Total Funding":
-
         top_ind = (
             heatmap_df
             .groupby("Industry_Category")["Amount_Usd"]
@@ -3340,224 +3794,111 @@ def startup_analysis():
             .head(top_industries)
             .index
         )
-
         heatmap = (
-
             heatmap_df[
                 heatmap_df["Industry_Category"].isin(top_ind)
             ]
-
             .pivot_table(
-
                 index="Industry_Category",
-
                 columns="Year",
-
                 values="Amount_Usd",
-
                 aggfunc="sum",
-
                 fill_value=0
-
             )
-
         )
-
         heatmap = heatmap / 1_000_000
-
         color_title = "Funding (Million USD)"
-
     else:
-
         top_ind = (
-
             heatmap_df["Industry_Category"]
-
             .value_counts()
-
             .head(top_industries)
-
             .index
-
         )
-
         heatmap = (
-
             heatmap_df[
                 heatmap_df["Industry_Category"].isin(top_ind)
             ]
-
             .pivot_table(
-
                 index="Industry_Category",
-
                 columns="Year",
-
                 values="Amount_Usd",
-
                 aggfunc="count",
-
                 fill_value=0
-
             )
-
         )
-
         color_title = "Funding Rounds"
-
-    # ---------------------------------------------------------
-    # Plot
-    # ---------------------------------------------------------
-
     fig = px.imshow(
-
         heatmap,
-
         text_auto=".1f" if metric=="Total Funding" else True,
-
         aspect="auto",
-
         color_continuous_scale="Turbo",
-
         labels=dict(
-
             x="Year",
-
             y="Industry",
-
             color=color_title
-
         )
-
     )
-
     fig.update_layout(
-
         title="Industry Funding Trends",
-
         title_x=0.02,
-
         height=650,
-
         margin=dict(
-
             l=20,
-
             r=20,
-
             t=60,
-
             b=20
-
         )
-
     )
-
     st.plotly_chart(
-
         fig,
-
         use_container_width=True,
-
         config={"displaylogo":False}
-
     )
-
-    # ---------------------------------------------------------
-    # KPI INSIGHTS
-    # ---------------------------------------------------------
-
     highest_industry = (
-
         heatmap.sum(axis=1)
-
         .sort_values(ascending=False)
-
     )
-
     leader = highest_industry.index[0]
-
     leader_value = highest_industry.iloc[0]
-
     # Fastest Growing Industry
-
     growth = heatmap.apply(
-
         lambda x: x.iloc[-1]-x.iloc[0],
-
         axis=1
-
     )
-
     growth_leader = growth.idxmax()
-
     growth_value = growth.max()
-
     c1, c2 = st.columns(2)
-
     with c1:
-
         if metric == "Total Funding":
-
             st.success(f"""
-
     ### 🏆 Highest Funded Industry
-
     **{leader}**
-
     Received
-
     **{leader_value:,.1f} Million USD**
-
     across all years.
-
     """)
-
         else:
-
             st.success(f"""
-
     ### 🏆 Most Active Industry
-
     **{leader}**
-
     Recorded
-
     **{leader_value:.0f} funding rounds**
-
     across all years.
-
     """)
-
     with c2:
-
         st.info(f"""
-
     ### 📈 Fastest Growing Industry
-
     **{growth_leader}**
-
     showed the largest increase
-
     during the observed period.
-
     Growth :
-
     **{growth_value:,.1f}**
-
     """)
-
     st.divider()
-        # ==========================================================
-    # SECTION 5 : STARTUP ECOSYSTEM SCORE
-    # ==========================================================
-
     st.subheader("⭐ Startup Ecosystem Score")
-
     col1, col2 = st.columns(2)
-
     with col1:
-
         top_n = st.slider(
             "Top Startups",
             min_value=5,
@@ -3566,9 +3907,7 @@ def startup_analysis():
             step=5,
             key="ecosystem_slider"
         )
-
     with col2:
-
         sort_by = st.selectbox(
             "Sort By",
             [
@@ -3578,111 +3917,62 @@ def startup_analysis():
             ],
             key="ecosystem_sort"
         )
-
-    # ----------------------------------------------------------
-    # PREPARE DATA
-    # ----------------------------------------------------------
-
     eco_df = df.copy()
-
     summary = (
-
         eco_df
-
         .groupby("Startup_Name")
-
         .agg(
-
             Funding=("Amount_Usd","sum"),
-
             Funding_Rounds=("Amount_Usd","count"),
-
             Investors=("Investors_Name","nunique"),
-
             Industries=("Industry_Category","nunique"),
-
             Cities=("City_location","nunique")
-
         )
-
         .reset_index()
-
     )
-
     summary["Funding_M"] = summary["Funding"] / 1_000_000
-
-    # ----------------------------------------------------------
-    # NORMALIZATION
-    # ----------------------------------------------------------
-
     summary["Funding_Score"] = (
         summary["Funding_M"] /
         summary["Funding_M"].max()
     )
-
     summary["Investor_Score"] = (
         summary["Investors"] /
         summary["Investors"].max()
     )
-
     summary["Round_Score"] = (
         summary["Funding_Rounds"] /
         summary["Funding_Rounds"].max()
     )
-
     summary["Industry_Score"] = (
         summary["Industries"] /
         summary["Industries"].max()
     )
-
     summary["City_Score"] = (
         summary["Cities"] /
         summary["Cities"].max()
     )
-
-    # ----------------------------------------------------------
-    # ECOSYSTEM SCORE
-    # ----------------------------------------------------------
-
     summary["Ecosystem Score"] = (
-
         summary["Funding_Score"]*0.40
-
         + summary["Investor_Score"]*0.20
-
         + summary["Round_Score"]*0.20
-
         + summary["Industry_Score"]*0.10
-
         + summary["City_Score"]*0.10
-
     ) * 100
-
-    # ----------------------------------------------------------
-    # SORTING
-    # ----------------------------------------------------------
-
     if sort_by == "Funding":
-
         summary = summary.sort_values(
             "Funding_M",
             ascending=False
         )
-
     elif sort_by == "Investors":
-
         summary = summary.sort_values(
             "Investors",
             ascending=False
         )
-
     else:
-
         summary = summary.sort_values(
             "Ecosystem Score",
             ascending=False
         )
-
     summary = summary.head(top_n)
     fig = go.Figure()
     fig.add_trace(
@@ -3731,7 +4021,6 @@ def startup_analysis():
         fig,
         use_container_width=True,
         config={"displaylogo":False}
-
     )
     leader = summary.iloc[0]
     avg_score = summary["Ecosystem Score"].mean()
@@ -3777,374 +4066,302 @@ def startup_analysis():
 if page == "Startup Analysis":
     startup_analysis()
 def business_insights():
-    st.title("📊 Business Insights")
-    st.subheader("⭐ Executive Highlights")
-    top_industry = (
+    st.title("🚀 Business Insights")
+    st.caption(
+        """
+        Executive dashboard summarising the complete startup funding ecosystem.
+        This page presents the final business conclusions instead of detailed exploration.
+        """
+    )
+    st.divider()
+    total_funding = df["Amount_Usd"].sum()/1_000_000
+    avg_funding = df["Amount_Usd"].mean()/1_000_000
+    total_startups = df["Startup_Name"].nunique()
+    total_investors = investor_df["Investor"].nunique()
+    funding_score = min((total_funding / 50000) * 100, 100)
+    startup_score = min((total_startups / 2000) * 100, 100)
+    investor_score = min((total_investors / 1000) * 100, 100)
+    industry_score = min((df["Industry_Category"].nunique() / 20) * 100, 100)
+    city_score = min((df["City_location"].nunique() / 50) * 100, 100)
+    eco_health = round(
+        (
+            funding_score +
+            startup_score +
+            investor_score +
+            industry_score +
+            city_score
+        ) / 5,
+        1
+    )
+    top5_share = (
         df.groupby("Industry_Category")["Amount_Usd"]
         .sum()
-        .idxmax()
+        .sort_values(ascending=False)
+        .head(5)
+        .sum()
+        /
+        df["Amount_Usd"].sum()
+    )*100
+    ecosystem_reach = (
+        df["Industry_Category"].nunique()
+        +
+        df["City_location"].nunique()
+    )
+    avg_capital = total_funding / total_startups
+    c1, c2, c3, c4 = st.columns(4)
+    with c1:
+        st.metric(
+            "🌍 Ecosystem Health",
+            f"{eco_health:.1f}%",
+            "Strong"
+        )
+    with c2:
+        st.metric(
+           "💰 Average Capital",
+            f"${avg_capital:.1f}M",
+            "per Startup"
+        )
+    with c3:
+        st.metric(
+            "🏆 Market Dominance",
+            f"{top5_share:.1f}%",
+             "Top 5 Industries"
+        )
+    with c4:
+        st.metric(
+            "🌍 Ecosystem Reach",
+            ecosystem_reach,
+            "Cities + Industries"
+        )
+    st.divider()
+    st.markdown("## 📊 Executive Market Overview")
+    st.caption(
+        "A quick snapshot of ecosystem health and the funding contribution of India's leading startup sectors."
+    )
+    st.write("")
+    st.markdown("### 🌟 Overall Ecosystem Health")
+    gauge = go.Figure(go.Indicator(
+        mode="gauge+number",
+        value=eco_health,
+        number={"suffix":"%"},
+        title={
+            "text":"Market Health Score",
+            "font":{"size":24}
+        },
+        gauge={
+            "axis":{"range":[0,100]},
+            "bar":{"color":"#2AD6B9"},
+            "steps":[
+                {"range":[0,40],"color":"#2B3556"},
+                {"range":[40,70],"color":"#335B99"},
+                {"range":[70,100],"color":"#3D6AF7"}
+            ],
+            "threshold":{
+                "line":{"color":"white","width":4},
+                "value":eco_health
+            }
+        }
+    ))
+    gauge.update_layout(
+        height=360,
+        template="plotly_dark",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        margin=dict(l=20,r=20,t=70,b=20)
+    )
+    st.plotly_chart(
+        gauge,
+        use_container_width=True,
+        config={"displayModeBar": False}
+    )
+    st.divider()
+    st.markdown("### 🌹 Industry Funding Landscape")
+    st.caption(
+        "Funding distribution across the top industries. Larger petals indicate greater investment."
+    )
+    rose_df = (
+        df.groupby("Industry_Category")["Amount_Usd"]
+        .sum()
+        .sort_values(ascending=False)
+        .head(8)
+        / 1_000_000
+    )
+    rose = go.Figure()
+    rose.add_trace(
+        go.Barpolar(
+            r=rose_df.values,
+            theta=rose_df.index,
+            width=[45] * len(rose_df),
+           marker=dict(
+            color=rose_df.values,
+                colorscale=[
+                    [0.00, "#7C3AED"],   # Purple
+                    [0.20, "#2563EB"],   # Royal Blue
+                    [0.40, "#06B6D4"],   # Cyan
+                    [0.60, "#10B981"],   # Emerald
+                    [0.80, "#F59E0B"],   # Amber
+                    [1.00, "#EF4444"]    # Red
+                ],
+                line=dict(
+                    color="rgba(255,255,255,0.85)",
+                    width=1.6
+                )
+            ),
+            opacity=0.80,
+            hovertemplate=
+            "<b>%{theta}</b><br>%{r:,.0f} Million USD<extra></extra>"
+        )
+    )
+    rose.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        height=520,
+        margin=dict(l=20, r=20, t=10, b=10),
+        polar=dict(
+            bgcolor="rgba(0,0,0,0)",
+            radialaxis=dict(
+                showticklabels=True,
+                ticks="",
+                gridcolor="rgba(255,255,255,.12)",
+                tickfont=dict(size=10)
+            ),
+            angularaxis=dict(
+                direction="clockwise",
+                rotation=90,
+                tickfont=dict(size=12)
+            )
+        )
+    )
+    st.plotly_chart(
+        rose,
+        use_container_width=True,
+        config={"displayModeBar": False}
+    )
+    st.divider()
+    st.markdown("""
+    <h2 style='text-align:center;color:white;font-weight:800;margin-bottom:8px;'>🧠 Business Intelligence Board</h2>
+    <p style='text-align:center;color:#B8C7E6;font-size:16px;margin-bottom:30px;'>Executive interpretation of the Indian Startup Funding Ecosystem</p>
+    """, unsafe_allow_html=True)
+    total_funding = df["Amount_Usd"].sum()/1_000_000
+    top_industry = (
+        df.groupby("Industry_Category")["Amount_Usd"]
+          .sum()
+          .idxmax()
     )
     top_city = (
         df.groupby("City_location")["Amount_Usd"]
-        .sum()
-        .idxmax()
+          .sum()
+          .idxmax()
     )
     top_investor = (
         investor_df["Investor"]
-        .value_counts()
-        .idxmax()
+          .value_counts()
+          .idxmax()
     )
-    top_startup = (
-        df.groupby("Startup_Name")["Amount_Usd"]
-        .sum()
-        .idxmax()
-    )
-    peak_year = (
-        df.groupby("Year")["Amount_Usd"]
-        .sum()
-        .idxmax()
-    )
-    top_investment = (
-        df["Investment_Type"]
-        .value_counts()
-        .idxmax()
-    )
-    c1, c2, c3 = st.columns(3)
-
-    with c1:
-
-        st.info(f"""
-    ### 🏆 Highest Funded Industry
-
-    **{top_industry}**
-    """)
-
-    with c2:
-
-        st.info(f"""
-    ### 🏙 Startup Capital
-
-    **{top_city}**
-    """)
-
-    with c3:
-
-        st.info(f"""
-    ### 👥 Most Active Investor
-
-    **{top_investor}**
-    """)
-
-    c4, c5, c6 = st.columns(3)
-
-    with c4:
-
-        st.info(f"""
-    ### 🚀 Highest Funded Startup
-
-    **{top_startup}**
-    """)
-
-    with c5:
-
-        st.info(f"""
-    ### 📈 Peak Funding Year
-
-    **{int(peak_year)}**
-    """)
-
-    with c6:
-
-        st.info(f"""
-    ### 💳 Most Common Investment Type
-
-    **{top_investment}**
-    """)
-
-    st.write("")
-
-    st.success("""
-    ### 📌 Executive Summary
-
-    The analysis reveals a **technology-driven startup ecosystem** where funding is concentrated in a few high-growth industries and major metropolitan cities. Investor participation is strongest in early-stage funding, while a small group of leading investors has played a significant role in shaping the Indian startup landscape. These trends highlight both the maturity of established startup hubs and the emerging opportunities for future innovation.
-    """)
-
-    st.divider()
-    st.subheader("📈 Key Business Insights")
-
-    insight1=(
+    avg_ticket = df["Amount_Usd"].mean()/1_000_000
+    largest_round = df["Amount_Usd"].max()/1_000_000
+    industry_share = (
         df.groupby("Industry_Category")["Amount_Usd"]
-        .sum()
-        .sort_values(ascending=False)
+          .sum()
+          .sort_values(ascending=False)
     )
-
-    top1=insight1.index[0]
-    top2=insight1.index[1]
-
-    city_share=(
-        df.groupby("City_location")["Amount_Usd"]
-        .sum()
-        .sort_values(ascending=False)
+    dominance = (
+        industry_share.iloc[:5].sum()
+        / industry_share.sum()
+    ) * 100
+    market_health = min(
+        100,
+        round(
+            (
+                (df["Startup_Name"].nunique()/2500)*25 +
+                (investor_df["Investor"].nunique()/500)*25 +
+                (industry_share.shape[0]/20)*20 +
+                (total_funding/25000)*30
+            )
+        )
     )
-
-    city1=city_share.index[0]
-
-    year_growth=(
-        df.groupby("Year")["Amount_Usd"]
-        .sum()
-    )
-
-    peak_year=year_growth.idxmax()
-
-    investment=df["Investment_Type"].value_counts()
-
-    common_type=investment.index[0]
-
-    investor_activity=investor_df["Investor"].value_counts()
-
-    leader=investor_activity.index[0]
-
-    c1,c2=st.columns(2)
-
+    st.markdown("""
+    <style>
+    .intel-card{
+    background:linear-gradient(145deg,#182552,#233E99);
+    padding:24px;
+    border-radius:22px;
+    border:1px solid rgba(255,255,255,.08);
+    box-shadow:0 10px 30px rgba(0,0,0,.35);
+    height:240px;
+    transition:.3s;
+    }
+    .intel-card:hover{
+    transform:translateY(-6px);
+    box-shadow:0 0 25px rgba(61,106,247,.35);
+    }
+    .intel-title{
+    font-size:20px;
+    font-weight:700;
+    color:white;
+    margin-bottom:18px;
+    }
+    .intel-item{
+    font-size:15px;
+    color:#DCE7FF;
+    margin-bottom:14px;
+    line-height:1.8;
+    }
+    .intel-highlight{
+    color:#6FB5FF;
+    font-weight:700;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+    # ---------- Cards ----------
+    c1,c2 = st.columns(2,gap="large")
     with c1:
-
-        st.success(f"""
-    ### 💡 Funding Trend
-
-    • **{top1}** attracted the highest investment among all industries.
-    • This sectors continue to dominate India's startup ecosystem.
-    """)
-
-        st.info(f"""
-    ### 🏙 Regional Insight
-
-    • **{city1}** remains the primary startup hub.
-
-    • Most startup funding is concentrated in major metropolitan cities.
-
-    • Tier-2 cities still have significant growth potential.
-    """)
-
-        st.warning(f"""
-    ### 💳 Investment Pattern
-
-    • **{common_type}** is the most common investment type.
-
-    • Investors continue to focus on early-stage startups.
-
-    • Startup activity is driven by frequent smaller funding rounds.
-    """)
-
+        st.markdown(f"""
+    <div class="intel-card">
+    <div class="intel-title">
+    📊 Executive Highlights
+    </div>
+    <div class="intel-item">
+    🏆 Leading Industry :
+    <span class="intel-highlight">{top_industry}</span>
+    </div>
+    <div class="intel-item">
+    📍 Funding Hub :
+    <span class="intel-highlight">{top_city}</span>
+    </div>
+    <div class="intel-item">
+    🤝 Most Active Investor :
+    <span class="intel-highlight">{top_investor}</span>
+    </div>
+    <div class="intel-item">
+    <div class="intel-item">
+    🚀 Largest Funding Round :
+    <span class="intel-highlight">{largest_round:.0f} Million USD</span>
+    </div>
+    </div>
+    """,unsafe_allow_html=True)
     with c2:
-
-        st.success(f"""
-    ### 👥 Investor Behaviour
-
-    • **{leader}** is the most active investor.
-
-    • A small number of investors account for a large share of startup investments.
-
-    • Investor concentration remains relatively high.
-    """)
-
-        st.info(f"""
-    ### 📈 Funding Momentum
-
-    • Startup funding reached its highest level in **{int(peak_year)}**.
-
-    • This reflects the strongest period of ecosystem expansion.
-
-    • Later years indicate changing investment patterns.
-    """)
-
-        st.warning("""
-    ### 🚀 Business Opportunity
-
-    • AI, SaaS and HealthTech continue to attract growing interest.
-
-    • Expanding into emerging cities could unlock new opportunities.
-
-    • Diversified investment strategies may reduce concentration risk.
-    """)
+        st.markdown(f"""
+    <div class="intel-card">
+    <div class="intel-title">
+    📈 Market Intelligence
+    </div>
+    <div class="intel-item">
+    📊 Market Health Score :
+    <span class="intel-highlight">{market_health}%</span>
+    </div>
+    <div class="intel-item">
+    🎯 Top 5 Industries capture
+    <span class="intel-highlight">{dominance:.1f}%</span>
+    of the total startup funding.
+    </div>
+    <div class="intel-item">
+    🌱 Investment activity remains highly concentrated in a small group of high-growth sectors.
+    </div>
+    </div>
+    """,unsafe_allow_html=True)
     st.divider()
-    st.subheader("🌱 Startup Ecosystem Score")
-    funding_score=min((df["Amount_Usd"].sum()/1_000_000)/50000*100,100)
-    startup_score=min(df["Startup_Name"].nunique()/2500*100,100)
-    investor_score=min(investor_df["Investor"].nunique()/1500*100,100)
-    industry_score=min(df["Industry_Category"].nunique()/20*100,100)
-    city_score=min(df["City_location"].nunique()/80*100,100)
-    overall_score=round(
-    (
-    funding_score+
-    startup_score+
-    investor_score+
-    industry_score+
-    city_score
-    )/5,1)
-    score_df=pd.DataFrame({
-    "Metric":[
-    "Funding Strength",
-    "Startup Diversity",
-    "Investor Participation",
-    "Industry Coverage",
-    "Geographical Reach"
-    ],
-    "Score":[
-    round(funding_score,1),
-    round(startup_score,1),
-    round(investor_score,1),
-    round(industry_score,1),
-    round(city_score,1)
-    ]
-    })
-    st.dataframe(
-    score_df,
-    use_container_width=True,
-    hide_index=True
-    )
-    st.progress(overall_score/100)
-    st.metric(
-    "🌟 Overall Ecosystem Score",
-    f"{overall_score}/100"
-    )
-    if overall_score>=90:
-        st.success("""
-    ### Excellent Ecosystem
-
-    The startup ecosystem demonstrates outstanding maturity with strong funding, investor participation and industry diversification.
-    """)
-    elif overall_score>=75:
-        st.info("""
-    ### Healthy Ecosystem
-
-    The ecosystem is well developed with good investment activity and strong growth potential.
-    """)
-    elif overall_score>=60:
-        st.warning("""
-    ### Growing Ecosystem
-
-    The ecosystem is expanding steadily but still has room for greater diversification and investment.
-    """)
-    else:
-        st.error("""
-    ### Emerging Ecosystem
-
-    The startup ecosystem is still developing and requires stronger funding support and wider participation.
-    """)
-    st.divider()
-    st.subheader("📊 SWOT Analysis")
-    c1,c2=st.columns(2)
-    with c1:
-        st.success("""
-    ### 💪 Strengths
-
-    ✔ Strong investor participation across multiple sectors.
-
-    ✔ Healthy startup ecosystem with over 2,000 startups.
-
-    ✔ Technology-driven industries dominate funding.
-
-    ✔ Wide variety of investment types supporting innovation.
-
-    ✔ Growing startup activity across multiple cities.
-    """)
-        st.warning("""
-    ### ⚠ Weaknesses
-
-    • Funding is concentrated in a few metro cities.
-
-    • A limited number of investors dominate investments.
-
-    • Several industries receive comparatively low funding.
-
-    • Early-stage funding outweighs later-stage investments.
-
-    • Ecosystem growth remains uneven across regions.
-    """)
-    with c2:
-        st.info("""
-    ### 🚀 Opportunities
-
-    ✔ Expansion into Tier-2 and Tier-3 cities.
-
-    ✔ Increasing investments in AI, SaaS and HealthTech.
-
-    ✔ Rising government support for startups.
-
-    ✔ Greater diversification of investors.
-
-    ✔ Growing demand for technology-driven businesses.
-    """)
-        st.error("""
-    ### 🚨 Threats
-
-    • Global economic slowdown affecting investments.
-
-    • Regulatory uncertainties.
-
-    • High startup failure rates.
-
-    • Increasing competition for funding.
-
-    • Market saturation in highly funded industries.
-    """)
-    st.divider()
-    st.subheader("💡 Strategic Recommendations")
-    c1,c2=st.columns(2)
-    with c1:
-        st.success("""
-    ### 👨‍💼 For Investors
-
-    ✔ Diversify investments beyond FinTech into emerging sectors such as AI, HealthTech and Clean Energy.
-
-    ✔ Increase investments in Tier-2 and Tier-3 startup ecosystems to discover high-growth opportunities.
-
-    ✔ Focus on long-term strategic partnerships rather than only short-term funding.
-
-    ✔ Encourage startups with scalable and sustainable business models.
-
-    ✔ Support innovation through mentorship in addition to financial investment.
-    """)
-        st.info("""
-    ### 🚀 For Startup Founders
-
-    ✔ Focus on solving real business problems using technology.
-
-    ✔ Build scalable products capable of serving national and global markets.
-
-    ✔ Maintain strong financial discipline and sustainable growth.
-
-    ✔ Explore funding opportunities from multiple investor groups.
-
-    ✔ Expand beyond metro cities to capture untapped markets.
-    """)
-    with c2:
-        st.warning("""
-    ### 🏛 For Policy Makers
-
-    ✔ Strengthen startup ecosystems in emerging cities.
-
-    ✔ Increase incubation centres and accelerator programs.
-
-    ✔ Simplify startup funding regulations.
-
-    ✔ Promote industry-academia collaboration.
-
-    ✔ Encourage sector-specific innovation through grants and incentives.
-    """)
-        st.error("""
-    ### 📈 Future Outlook
-
-    • India's startup ecosystem is expected to continue expanding.
-
-    • AI, SaaS, ClimateTech and HealthTech are likely to attract higher investments.
-
-    • Investor participation is expected to become more diversified.
-
-    • Regional startup hubs will play a bigger role in future funding.
-
-    • Data-driven decision making will become increasingly important for founders and investors.
-    """)
-    st.divider()
+    st.write("")
 if page == "Business Insights":
     business_insights()
