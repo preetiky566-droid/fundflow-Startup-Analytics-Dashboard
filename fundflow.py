@@ -4347,10 +4347,10 @@ def business_insights():
     <div class="intel-title">
     📈 Market Intelligence
     </div>
-    <div class="intel-item">
-    📊 Market Health Score :
-    <span class="intel-highlight">{market_health}%</span>
-    </div>
+    # <div class="intel-item">
+    # 📊 Market Health Score :
+    # <span class="intel-highlight">{market_health}%</span>
+    # </div>
     <div class="intel-item">
     🎯 Top 5 Industries capture
     <span class="intel-highlight">{dominance:.1f}%</span>
